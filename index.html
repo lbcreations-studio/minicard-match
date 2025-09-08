@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Puzzle - LB Creations Studio</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f2f2f2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 0;
+        padding: 20px;
+    }
+    h1 { color: #333; }
+    #level-title { margin-bottom: 10px; }
+    #game-board {
+        display: grid;
+        gap: 10px;
+        margin-top: 20px;
+    }
+    .card {
+        width: 60px;
+        height: 60px;
+        background: #fff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 30px;
+        cursor: pointer;
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        user-select: none;
+    }
+    .flipped {
+        background: #ffd700;
+    }
+    #level-popup {
+        position: fixed;
+        top:0; left:0; right:0; bottom:0;
+        background: rgba(0,0,0,0.8);
+        color: #fff;
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        font-size: 20px;
+        padding: 20px;
+        text-align: center;
+    }
+    #level-popup button {
+        margin: 10px;
+        padding: 10px 20px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    #level-popup h2 { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Memory Puzzle</h1>
+<div id="level-title">Level 1</div>
+<div id="game-board"></div>
+
+<div id="level-popup">
+    <h2 id="popup-message"></h2>
+    <p id="popup-founder"></p>
+    <div>
+        <button onclick="restartLevel()">Replay Level</button>
+        <button onclick="nextLevel()">Next Level</button>
+    </div>
+</div>
+
+<script>
+// 🎵 Sound files (keep in "sounds/" folder next to index.html)
+const flipSound = new Audio("sounds/ding.mp3");
+const matchSound = new Audio("sounds/match.mp3");
+const winSound   = new Audio("sounds/win.mp3");
+const bgMusic    = new Audio("sounds/bg.mp3");
+bgMusic.loop = true;
+
+// Levels
+const levels = [
+    ['🍎','🍉','🥥'],  
+    ['🍋','🍒','🍓','🍍','🍰','🍨'],  
+    ['🍈','🍅','🍰','🥕','🍨','🥝','🍇','🍐','🍄','🍫'],  
+    ['🍈','🍅','🍰','🥕','🍨','🥝','🍇','🍐','🍄','🍎','🍉','🍒','🍭','🍕','🥥'],  
+    ['🍈','🍅','🍰','🥕','🍨','🥝','🍇','🍐','🍄','🍎','🍉','🥥','🍒','🍓','🍩','🍯','🍦','🍍'],  
+];
+
+let currentLevel = 0;
+let flippedCards = [];
+let matchedPairs = [];
+let totalFlips = 0;
+
+const gameBoard = document.getElementById('game-board');
+const levelTitle = document.getElementById('level-title');
+const levelPopup = document.getElementById('level-popup');
+const popupMessage = document.getElementById('popup-message');
+const popupFounder = document.getElementById('popup-founder');
+
+function shuffleArray(array) {
+    return array.sort(() => Math.random() - 0.5);
+}
+
+function setupLevel() {
+    gameBoard.innerHTML = '';
+    flippedCards = [];
+    matchedPairs = [];
+    totalFlips = 0;
+    levelTitle.textContent = `Level ${currentLevel + 1}`;
+    const emojis = levels[currentLevel];
+    const cardsArray = [...emojis, ...emojis];
+    const shuffled = shuffleArray(cardsArray);
+    
+    const gridCols = Math.ceil(Math.sqrt(shuffled.length));
+    gameBoard.style.gridTemplateColumns = `repeat(${gridCols}, 60px)`;
+
+    shuffled.forEach(emoji => {
+        const card = document.createElement('div');
+        card.classList.add('card');
+        card.dataset.emoji = emoji;
+        card.textContent = '';
+        card.addEventListener('click', flipCard);
+        gameBoard.appendChild(card);
+    });
+}
+
+function flipCard() {
+    if (flippedCards.length === 2 || this.classList.contains('flipped')) return;
+
+    flipSound.play().catch(err => console.log("Flip sound blocked:", err));
+    this.classList.add('flipped');
+    this.textContent = this.dataset.emoji;
+    flippedCards.push(this);
+
+    if (flippedCards.length === 2) {
+        totalFlips++;
+        if (flippedCards[0].dataset.emoji === flippedCards[1].dataset.emoji) {
+            matchSound.play().catch(err => console.log("Match sound blocked:", err));
+            matchedPairs.push(...flippedCards);
+            flippedCards = [];
+            if (matchedPairs.length === levels[currentLevel].length * 2) {
+                setTimeout(() => {
+                    winSound.play().catch(err => console.log("Win sound blocked:", err));
+                    showLevelComplete();
+                }, 500);
+            }
+        } else {
+            setTimeout(() => {
+                flippedCards.forEach(card => {
+                    card.classList.remove('flipped');
+                    card.textContent = '';
+                });
+                flippedCards = [];
+            }, 800);
+        }
+    }
+}
+
+function showLevelComplete() {
+    if(currentLevel < levels.length - 1){
+        popupMessage.textContent = `🎉 Congratulations! You completed Level ${currentLevel + 1}!`;
+        popupFounder.textContent = '';
+        levelPopup.style.display = 'flex';
+    } else {
+        popupMessage.innerHTML = `🎉 Wow! You completed all levels!<br>
+        This is <b>my first game ever</b> from LB Creations Studio, and seeing you finish it means the world to me ❤️<br>
+        Thank you for playing! Keep challenging your memory and stay tuned for more puzzles! 🎮✨`;
+        popupFounder.innerHTML = `<br>From founder of LB Creations Studio<br><b>Suhani Kumari Bharti</b>`;
+        levelPopup.style.display = 'flex';
+    }
+}
+
+function nextLevel() {
+    levelPopup.style.display = 'none';
+    if(currentLevel < levels.length - 1){
+        currentLevel++;
+        setupLevel();
+    }
+}
+
+function restartLevel() {
+    levelPopup.style.display = 'none';
+    setupLevel();
+}
+
+// 🎶 Background music starts after first user click
+document.body.addEventListener("click", () => {
+    if (bgMusic.paused) {
+        bgMusic.play().catch(err => console.log("Autoplay blocked:", err));
+    }
+}, { once: true });
+
+// Start game
+setupLevel();
+</script>
+
+</body>
+</html>
